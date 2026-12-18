@@ -1,6 +1,5 @@
 # Integrantes: Olaya Baa Bidane, Lorena Camila Tapia Tejeda
 # Multiban SAT encoding exercise
-# Complete the TODO blocks with Python code and CNF constraints.
 # Use the existing variable helpers so that plan decoding works.
 # State steps are 0..max_steps, action turns are 0..max_steps-1.
 # changes[(row, col)] must contain the candidate actions modifying that cell.
@@ -153,14 +152,14 @@ def solve(path, max_steps):
                 cnf.add_clauses(exactly_one(variables))
 
 
-    # Tasks 2-5: Actions, persistence and conflicts
+    # Tasks 3-5: Actions, persistence and conflicts
     for s in range(max_steps):
         changes = defaultdict(list)
         for player in players:
             actions = []
 
             # Task 3: Walking and pushing actions.
-            # Recorremos todas las casillas libres como posible ORIGEN de la acción
+            # Recorremos todas las casillas transitables como posibles orígenes.
             for row in range(sokoban.num_rows):
                 for col in range(sokoban.num_cols):
                     if sokoban.cells[row][col] == WALL:
