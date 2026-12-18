@@ -154,12 +154,66 @@ def solve(path, max_steps):
             actions = []
 
             # Task 3: Walking and pushing actions.
-            # TODO: Generate the action candidates for this player and turn.
-            # Add their preconditions and effects, populate actions, and update changes.
+            # Recorremos todas las casillas libres como posible ORIGEN de la acción
+            for row in range(sokoban.num_rows):
+                for col in range(sokoban.num_cols):
+                    if sokoban.cells[row][col] == WALL:
+                        continue
 
-            # TODO: Select exactly one action for this player and turn.
-            pass
-            # TODO: Keep the player ownership information needed for conflicts.
+                    # Probamos cada dirección
+                    for d, (dr, dc) in directions.items():
+                        # (r1, c1) es la casilla de DELANTE del origen
+                        r1, c1 = row + dr, col + dc
+                        if not traversable(r1, c1):
+                            continue  # sale del tablero o es pared: no hay acción
+
+                        # ACCIÓN: CAMINAR 
+                        w = move_player(pool, row, col, d, s, player)
+                        actions.append(w)
+
+                        # Precondiciones (paso s): el jugador está en el origen
+                        # y la casilla de delante está libre
+                        cnf.add_clause([-w, cell(pool, row, col, player, s)])
+                        cnf.add_clause([-w, cell(pool, r1, c1, 'F', s)])
+
+                        # Efectos (paso s+1): el origen queda libre y el
+                        # jugador pasa a la casilla de delante
+                        cnf.add_clause([-w, cell(pool, row, col, 'F', s + 1)])
+                        cnf.add_clause([-w, cell(pool, r1, c1, player, s + 1)])
+
+                        # Apuntamos qué casillas cambia esta acción (para Tareas 4 y 5)
+                        changes[(row, col)].append((w, player))
+                        changes[(r1, c1)].append((w, player))
+
+                        # ACCIÓN: EMPUJAR 
+                        # (r2, c2) es la casilla DETRÁS de la caja
+                        r2, c2 = r1 + dr, c1 + dc
+                        if not traversable(r2, c2):
+                            continue  # la caja no tiene a dónde ir: no se puede empujar
+
+                        b = move_box(pool, row, col, d, s, player)
+                        actions.append(b)
+
+                        # Precondiciones (paso s): jugador en el origen, caja
+                        # delante y casilla libre detrás de la caja
+                        cnf.add_clause([-b, cell(pool, row, col, player, s)])
+                        cnf.add_clause([-b, cell(pool, r1, c1, 'B', s)])
+                        cnf.add_clause([-b, cell(pool, r2, c2, 'F', s)])
+
+                        # Efectos (paso s+1): origen libre, jugador donde estaba
+                        # la caja, y la caja una casilla más allá
+                        cnf.add_clause([-b, cell(pool, row, col, 'F', s + 1)])
+                        cnf.add_clause([-b, cell(pool, r1, c1, player, s + 1)])
+                        cnf.add_clause([-b, cell(pool, r2, c2, 'B', s + 1)])
+
+                        # Apuntamos las 3 casillas que cambia
+                        changes[(row, col)].append((b, player))
+                        changes[(r1, c1)].append((b, player))
+                        changes[(r2, c2)].append((b, player))
+
+            # Cada jugador hace exactamente UNA acción por turno
+            for clause in exactly_one(actions):
+                cnf.add_clause(clause)
 
         # Task 4: Explanatory frame clauses
         for row in range(sokoban.num_rows):
