@@ -215,18 +215,37 @@ def solve(path, max_steps):
             for clause in exactly_one(actions):
                 cnf.add_clause(clause)
 
-        # Task 4: Explanatory frame clauses
+    
+        # Task 4: Explanatory frame clauses.
+        # Una casilla solo puede cambiar de contenido
+        # si alguna acción justifica dicho cambio.
+
+        # Recorremos todas las casillas del tablero.
         for row in range(sokoban.num_rows):
             for col in range(sokoban.num_cols):
+
+                # Ignoramos las paredes.
                 if sokoban.cells[row][col] == WALL:
                     continue
 
+                # Obtenemos las acciones que pueden modificar
+                # el contenido de la casilla actual.
                 cell_changes = changes.get((row, col), [])
+
+                # Recorremos los cuatro posibles ocupantes.
                 for item in occupants:
+
+                    # Estado actual y estado siguiente.
                     before = cell(pool, row, col, item, s)
-                    after = cell(pool, row, col, item, s+1)
-                    # TODO: Add the CNF constraints for this case.
-                    pass
+                    after = cell(pool, row, col, item, s + 1)
+
+                    # Si un ocupante desaparece, alguna acción
+                    # debe justificar su desaparición.
+                    cnf.add_clause([-before, after, *cell_changes])
+
+                    # Si un ocupante aparece, alguna acción
+                    # debe justificar su aparición.
+                    cnf.add_clause([before, -after, *cell_changes])
 
                 # Task 5: Conflicting actions from different players.
                for accion1, jugador1 in cell_changes:
