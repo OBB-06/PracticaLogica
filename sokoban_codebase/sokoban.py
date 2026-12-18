@@ -102,8 +102,21 @@ def solve(path, max_steps):
             item = sokoban.cells[row][col]
             if item == WALL:
                 continue
-            # TODO: Handle each board symbol and add its state constraints.
-            pass
+            #Estado inicial
+            if item == PLAYER:
+                ocupante = 'P'
+            elif item == SECOND_PLAYER:
+                ocupante = 'P2'
+            elif item == BOX or item == BOX_ON_GOAL:
+                ocupante = 'B'
+            else:
+                ocupante = 'F'
+            # Clausula unitaria: obliga a que la variable sea verdadera en el paso 0, es decir, en el estado inicial.
+            cnf.add_clause([cell(pool, row, col, ocupante, 0)])
+            #Estado final
+            # Las metas son las casillas '.' (meta vacía) y '*' (caja ya en meta).
+            if item == GOAL or item == BOX_ON_GOAL:
+                cnf.add_clause([cell(pool, row, col, 'B', max_steps)])
 
     # Task 2: Cell occupancy.
     # TODO: Generate the occupancy constraints...
