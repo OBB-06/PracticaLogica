@@ -106,7 +106,19 @@ def solve(path, max_steps):
             pass
 
     # Task 2: Cell occupancy.
-    # TODO: Generate the occupancy constraints across cells and state steps.
+    # TODO: Generate the occupancy constraints...
+    for s in range(max_steps + 1):
+        for row in range(sokoban.num_rows):
+            for col in range(sokoban.num_cols):
+                if sokoban.cells[row][col] == WALL:
+                    continue
+
+                variables = []
+                for item in occupants:
+                    variables.append(cell(pool, row, col, item, s))
+
+                cnf.add_clauses(exactly_one(variables))
+
 
     # Tasks 2-5: Actions, persistence and conflicts
     for s in range(max_steps):
