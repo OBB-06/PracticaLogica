@@ -1,3 +1,4 @@
+# Integrantes: Olaya Baa Bidane, Lorena Camila Tapia Tejeda
 # Multiban SAT encoding exercise
 # Complete the TODO blocks with Python code and CNF constraints.
 # Use the existing variable helpers so that plan decoding works.
@@ -95,6 +96,11 @@ def solve(path, max_steps):
    
     players = ('P', 'P2')
     occupants = (*players, 'B', 'F')
+    directions = {'UP': (-1, 0), 'DOWN': (1, 0), 'LEFT': (0, -1), 'RIGHT': (0, 1)}
+
+    def traversable(row, col):
+        return (0 <= row < sokoban.num_rows and 0 <= col < sokoban.num_cols
+                and sokoban.cells[row][col] != WALL)
 
     # Task 1: Initial and final states.
     for row in range(sokoban.num_rows):
@@ -118,7 +124,7 @@ def solve(path, max_steps):
             if item == GOAL or item == BOX_ON_GOAL:
                 cnf.add_clause([cell(pool, row, col, 'B', max_steps)])
 
-        # Task 2: Cell occupancy.
+    # Task 2: Cell occupancy.
     # Cada casilla transitable debe tener exactamente
     # un ocupante en cada estado del juego.
 
@@ -191,7 +197,7 @@ def solve(path, max_steps):
                         if not traversable(r2, c2):
                             continue  # la caja no tiene a dónde ir: no se puede empujar
 
-                        b = move_box(pool, row, col, d, s, player)
+                        b = move_box(pool, r1, c1, d, s, player)
                         actions.append(b)
 
                         # Precondiciones (paso s): jugador en el origen, caja
@@ -231,6 +237,9 @@ def solve(path, max_steps):
                 # Obtenemos las acciones que pueden modificar
                 # el contenido de la casilla actual.
                 cell_changes = changes.get((row, col), [])
+                # cell_changes guarda parejas (accion, jugador): para las
+                # clausulas solo necesitamos las acciones.
+                acciones = [accion for accion, jugador in cell_changes]
 
                 # Recorremos los cuatro posibles ocupantes.
                 for item in occupants:
@@ -241,21 +250,18 @@ def solve(path, max_steps):
 
                     # Si un ocupante desaparece, alguna acción
                     # debe justificar su desaparición.
-                    cnf.add_clause([-before, after, *cell_changes])
+                    cnf.add_clause([-before, after, *acciones])
 
                     # Si un ocupante aparece, alguna acción
                     # debe justificar su aparición.
-                    cnf.add_clause([before, -after, *cell_changes])
+                    cnf.add_clause([before, -after, *acciones])
 
                 # Task 5: Conflicting actions from different players.
-               for accion1, jugador1 in cell_changes:
+                for accion1, jugador1 in cell_changes:
                     for accion2, jugador2 in cell_changes:
                         # Solo nos interesan parejas de jugadores distintos
                         if jugador1 == 'P' and jugador2 == 'P2':
                             cnf.add_clause([-accion1, -accion2])
-
-    # Remove this guard after completing all CNF constraints.
-    raise NotImplementedError("Complete the CNF constraints first.")
 
     solver = SatSolver.from_name("Cadical300")
     solver.add_clauses(cnf.clauses())
