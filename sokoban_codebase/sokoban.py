@@ -118,18 +118,32 @@ def solve(path, max_steps):
             if item == GOAL or item == BOX_ON_GOAL:
                 cnf.add_clause([cell(pool, row, col, 'B', max_steps)])
 
-    # Task 2: Cell occupancy.
-    # TODO: Generate the occupancy constraints...
+        # Task 2: Cell occupancy.
+    # Cada casilla transitable debe tener exactamente
+    # un ocupante en cada estado del juego.
+
+    # Recorremos todos los estados, incluido el inicial.
     for s in range(max_steps + 1):
+
+        # Recorremos las filas y columnas del tablero.
         for row in range(sokoban.num_rows):
             for col in range(sokoban.num_cols):
+
+                # Ignoramos las paredes.
                 if sokoban.cells[row][col] == WALL:
                     continue
 
+                # Creamos una lista para guardar las variables
+                # de ocupación de la casilla actual.
                 variables = []
+
+                # Generamos las cuatro posibilidades de ocupación:
+                # jugador 1 (P), jugador 2 (P2), caja (B) o libre (F).
                 for item in occupants:
                     variables.append(cell(pool, row, col, item, s))
 
+                # Añadimos las cláusulas que garantizan que
+                # exactamente una de las variables sea verdadera.
                 cnf.add_clauses(exactly_one(variables))
 
 
