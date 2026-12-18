@@ -229,9 +229,11 @@ def solve(path, max_steps):
                     pass
 
                 # Task 5: Conflicting actions from different players.
-                # TODO: Find the incompatible pairs and add their constraints.
-
-
+               for accion1, jugador1 in cell_changes:
+                    for accion2, jugador2 in cell_changes:
+                        # Solo nos interesan parejas de jugadores distintos
+                        if jugador1 == 'P' and jugador2 == 'P2':
+                            cnf.add_clause([-accion1, -accion2])
 
     # Remove this guard after completing all CNF constraints.
     raise NotImplementedError("Complete the CNF constraints first.")
